@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-3xl font-bold text-white mb-6">Editar Professor</h1>
+<div class="bg-gray-900 p-8 rounded-lg shadow-lg max-w-lg mx-auto">
+    <form method="POST" action="{{ url_for('main.editar_professor', id=professor.id) }}">
+        <div class="mb-6"><label for="name" class="block text-sm font-medium text-gray-300 mb-2">Nome do Professor</label><input type="text" name="name" id="name" required value="{{ professor.name }}" class="w-full bg-gray-800 border-gray-700 rounded-md p-3 text-white focus:ring-purple-500 focus:border-purple-500"></div>
+        <div class="flex items-center justify-end space-x-4 mt-8">
+            <a href="{{ url_for('main.ver_professores') }}" class="px-5 py-2 font-semibold text-white bg-gray-600 rounded-md hover:bg-gray-500">Cancelar</a>
+            <button type="submit" class="px-5 py-2 font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700">Salvar Alterações</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div id="toast-container" class="fixed top-5 right-5 z-[100] w-full max-w-xs space-y-3"></div>
+
+<div id="confirmationModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-700 rounded-lg p-8 max-w-sm w-full shadow-xl">
+        <h2 class="text-2xl font-bold text-white mb-4">Gerar Novo Horário</h2>
+        <p class="text-gray-300 mb-6">Atenção: Gerar um novo horário irá apagar permanentemente o horário atual. Esta ação não pode ser desfeita.</p>
+        <div class="flex justify-end space-x-4">
+            <button onclick="closeModal()" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded-md text-white font-semibold">Cancelar</button>
+            <form id="generateForm" action="{{ url_for('main.gerar_horario_route') }}" method="POST" class="inline">
+                <button type="submit" id="generateBtn" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-md text-white font-semibold flex items-center">
+                    <span id="btnText">Gerar Horário</span>
+                    <div id="loadingSpinner" class="hidden ml-2"><div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div></div>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-8 text-center">
+        <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-purple-500 mx-auto mb-4"></div>
+        <h3 class="text-xl font-bold text-white mb-2">Gerando Horário...</h3>
+        <p class="text-gray-300">Processando turmas diurnas e noturnas...</p>
+        <div class="mt-4 text-sm text-gray-400"><p>⏳ Otimizando alocação de professores...</p><p>📅 Separando por turnos...</p></div>
+    </div>
+</div>
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold text-white">Dashboard</h1>
+    <div class="flex space-x-4">
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('main.exportar_excel') }}" class="px-5 py-2 font-semibold text-white bg-green-600 rounded-md hover:bg-green-700 transition-colors">
+            <i class="fas fa-download mr-2"></i>Exportar Excel
+        </a>
+        <button onclick="openModal()" class="px-5 py-2 font-semibold text-white bg-purple-600 rounded-md hover:bg-purple-700 transition-colors">
+            <i class="fas fa-plus mr-2"></i>Gerar Novo Horário
+        </button>
+        {% endif %}
+    </div>
+</div>
+<div class="bg-gray-900 p-4 rounded-lg mb-6">
+    <form method="GET" action="{{ url_for('main.index') }}" class="flex items-center space-x-4 w-full">
+        <div class="flex-1">
+            <label for="turma_id" class="text-sm font-medium text-gray-400">Filtrar por Turma</label>
+            <select name="turma_id" id="turma_id" class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500">
+                <option value="">Todas as Turmas</option>
+                {% for c in all_classes %}<option value="{{ c.id }}" {% if c.id == selected_class_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="flex-1">
+            <label for="professor_id" class="text-sm font-medium text-gray-400">Filtrar por Professor</label>
+            <select name="professor_id" id="professor_id" class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500">
+                <option value="">Todos</option>
+                {% for t in all_teachers %}<option value="{{ t.id }}" {% if t.id == selected_teacher_id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="self-end">
+            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-md text-white font-semibold">Filtrar</button>
+            <a href="{{ url_for('main.index') }}" class="ml-2 px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded-md text-white font-semibold">Limpar</a>
+        </div>
+    </form>
+</div>
+
+{% if day_grid %}
+<h2 class="text-2xl font-bold text-white mb-4 mt-8 border-b border-gray-700 pb-2">Horário Diurno</h2>
+{% for turma in all_classes %}
+    <div class="bg-gray-900 p-4 rounded-lg mb-8">
+        <h3 class="text-xl font-bold text-purple-400 mb-4">{{ turma.name }}</h3>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm text-center">
+                <thead class="border-b border-gray-700">
+                    <tr>
+                        <th class="p-3 font-semibold text-gray-400 w-1/12">Horário</th>
+                        {% for dia in dias_semana %}<th class="p-3 font-semibold text-gray-400">{{ dia }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody data-turma-id="{{ turma.id }}">
+                    {% for horario in day_horarios %}
+                    <tr class="border-b border-gray-800">
+                        <td class="p-3 font-mono text-xs text-gray-500">{{ horario }}</td>
+                        {% for dia in dias_semana %}
+                            <td class="p-2 align-top h-20 schedule-slot" data-day="{{ dia }}" data-shift="{{ horario.split(' - ')[0] }}" data-period="{{ horario.split(' - ')[1] }}">
+                                {% for slot_data in day_grid.get(horario, {}).get(dia, []) %}
+                                    {% if slot_data.class|trim == turma.name|trim %}
+                                    <div class="schedule-item bg-gray-800 p-2 rounded-lg text-center h-full cursor-grab active:cursor-grabbing" data-schedule-id="{{ slot_data.id }}">
+                                        <p class="font-bold text-white text-xs">{{ slot_data.subject }}</p>
+                                        <p class="text-xs text-gray-400 truncate">{{ slot_data.teacher }}</p>
+                                    </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endfor %}
+{% endif %}
+{% if night_grid %}
+<h2 class="text-2xl font-bold text-white mb-4 mt-8 border-b border-gray-700 pb-2">Horário Noturno</h2>
+{% for turma in all_classes %}
+    <div class="bg-gray-900 p-4 rounded-lg mb-8">
+        <h3 class="text-xl font-bold text-purple-400 mb-4">{{ turma.name }}</h3>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm text-center">
+                <thead class="border-b border-gray-700">
+                    <tr>
+                        <th class="p-3 font-semibold text-gray-400 w-1/12">Horário</th>
+                        {% for dia in dias_semana %}<th class="p-3 font-semibold text-gray-400">{{ dia }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody data-turma-id="{{ turma.id }}">
+                    {% for horario in night_horarios %}
+                    <tr class="border-b border-gray-800">
+                        <td class="p-3 font-mono text-xs text-gray-500">{{ horario }}</td>
+                        {% for dia in dias_semana %}
+                            <td class="p-2 align-top h-20 schedule-slot" data-day="{{ dia }}" data-shift="{{ horario.split(' - ')[0] }}" data-period="{{ horario.split(' - ')[1] }}">
+                                {% for slot_data in night_grid.get(horario, {}).get(dia, []) %}
+                                    {% if slot_data.class|trim == turma.name|trim %}
+                                    <div class="schedule-item bg-gray-800 p-2 rounded-lg text-center h-full cursor-grab active:cursor-grabbing" data-schedule-id="{{ slot_data.id }}">
+                                        <p class="font-bold text-white text-xs">{{ slot_data.subject }}</p>
+                                        <p class="text-xs text-gray-400 truncate">{{ slot_data.teacher }}</p>
+                                    </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endfor %}
+{% endif %}
+
+{% if not day_grid and not night_grid %}
+<div class="bg-gray-900 p-8 rounded-lg text-center">
+    <div class="text-gray-400 text-lg mb-4">
+        <i class="fas fa-calendar-times text-4xl mb-4"></i>
+        <p>Nenhum horário gerado ou encontrado.</p>
+    </div>
+    {% if current_user.role == 'admin' %}
+    <p class="text-gray-500">Clique em "Gerar Novo Horário" para começar.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+<script>
+    // Script dos Modais (sem alterações)
+    const modal = document.getElementById('confirmationModal');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    document.getElementById('generateForm').addEventListener('submit', function (e) {
+        loadingOverlay.classList.remove('hidden');
+        closeModal();
+    });
+    function openModal() { modal.classList.remove('hidden'); }
+    function closeModal() { modal.classList.add('hidden'); }
+
+    // --- SCRIPT ATUALIZADO PARA DRAG-AND-DROP E NOTIFICAÇÕES ---
+
+    /**
+     * NOVA FUNÇÃO: Exibe uma notificação "toast" no canto da tela.
+     * @param {string} message - A mensagem a ser exibida.
+     * @param {string} type - 'success' (verde) ou 'error' (vermelho).
+     */
+    function showToast(message, type = 'error') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const bgColor = type === 'success' ? 'bg-green-600' : 'bg-red-600';
+        
+        toast.className = `p-4 rounded-lg text-white text-sm shadow-lg transform transition-all duration-300 ease-out`;
+        toast.textContent = message;
+        
+        // Adiciona classes de cor e animação inicial
+        toast.classList.add(bgColor, 'opacity-0', 'translate-x-10');
+
+        container.appendChild(toast);
+
+        // Animação de entrada
+        setTimeout(() => {
+            toast.classList.remove('opacity-0', 'translate-x-10');
+        }, 10); // Pequeno delay para garantir que a transição funcione
+
+        // Remove o toast após 5 segundos
+        setTimeout(() => {
+            toast.classList.add('opacity-0');
+            toast.addEventListener('transitionend', () => toast.remove());
+        }, 5000);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const scheduleTables = document.querySelectorAll('tbody[data-turma-id]');
+
+        scheduleTables.forEach(tableBody => {
+            const slots = tableBody.querySelectorAll('.schedule-slot');
+
+            slots.forEach(slot => {
+                new Sortable(slot, {
+                    group: `turma-${tableBody.dataset.turmaId}`,
+                    animation: 150,
+                    fallbackOnBody: true,
+                    swapThreshold: 0.65,
+                    
+                    // LÓGICA onEnd ATUALIZADA
+                    onEnd: async function (evt) {
+                        const item = evt.item;
+                        const toSlot = evt.to;
+                        const fromSlot = evt.from;
+
+                        // Validação: Só permite mover para uma célula vazia.
+                        // Se o destino tiver mais de 0 filhos (antes de mover), significa que já estava ocupado.
+                        // O `evt.oldIndex` sendo diferente de `evt.newIndex` confirma que é um movimento entre células.
+                        if (toSlot.children.length > 1) {
+                            // Reverte o movimento visualmente de forma imediata
+                            fromSlot.appendChild(item);
+                            showToast('Apenas uma aula por horário. Mova para um espaço vago.');
+                            return;
+                        }
+
+                        const scheduleId = item.dataset.scheduleId;
+                        const targetData = {
+                            schedule_id: parseInt(scheduleId),
+                            day: toSlot.dataset.day,
+                            shift: toSlot.dataset.shift,
+                            period: toSlot.dataset.period
+                        };
+
+                        try {
+                            const response = await fetch("{{ url_for('main.update_schedule') }}", {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(targetData),
+                            });
+
+                            const result = await response.json();
+
+                            if (response.ok) {
+                                // SUCESSO: Usa a notificação toast
+                                showToast(result.message || 'Horário atualizado!', 'success');
+                            } else {
+                                // ERRO: Reverte o movimento e usa a notificação toast
+                                fromSlot.appendChild(item);
+                                showToast(result.message || 'Ocorreu um erro desconhecido.');
+                            }
+                        } catch (error) {
+                            // ERRO DE REDE: Reverte e usa a notificação toast
+                            fromSlot.appendChild(item);
+                            showToast('Erro de conexão ao salvar a alteração.');
+                        }
+                    },
+                });
+            });
+        });
+
+        // Animações de carregamento (sem alterações)
+        const tables = document.querySelectorAll('table');
+        tables.forEach((table, index) => {
+            table.style.opacity = '0';
+            table.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                table.style.transition = 'all 0.5s ease';
+                table.style.opacity = '1';
+                table.style.transform = 'translateY(0)';
+            }, index * 100);
+        });
+
+        const cells = document.querySelectorAll('td');
+        cells.forEach(cell => {
+            cell.addEventListener('mouseenter', function () { this.style.backgroundColor = 'rgba(139, 92, 246, 0.05)'; });
+            cell.addEventListener('mouseleave', function () { this.style.backgroundColor = ''; });
+        });
+    });
+</script>
+{% endblock %}

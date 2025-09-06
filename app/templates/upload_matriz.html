@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="bg-white p-8 rounded-lg shadow-md max-w-2xl mx-auto">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800">Importar Matriz Curricular (PDF)</h1>
+    <p class="mb-6 text-gray-600">
+        Selecione uma turma e faça o upload do arquivo PDF da Matriz Curricular correspondente.
+        Isso definirá a carga horária semanal para cada matéria daquela turma.
+        As informações de matrizes anteriores para esta turma serão substituídas.
+    </p>
+    <form method="post" enctype="multipart/form-data">
+        <div class="space-y-4">
+            
+            <div>
+                <label for="school_class" class="block text-sm font-medium text-gray-700">1. Selecione a Turma</label>
+                <select name="school_class_id" id="school_class" required
+                        class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                    <option value="">-- Escolha uma turma --</option>
+                    {% for class_obj in all_classes %}
+                        <option value="{{ class_obj.id }}">{{ class_obj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="matriz_pdf" class="block text-sm font-medium text-gray-700">2. Arquivo da Matriz Curricular em PDF</label>
+                <input type="file" name="matriz_pdf" id="matriz_pdf" accept=".pdf" required
+                       class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+            </div>
+
+        </div>
+        <div class="mt-8">
+            <button type="submit" class="w-full px-4 py-2 font-medium text-white bg-green-600 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                Processar e Salvar Matriz
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

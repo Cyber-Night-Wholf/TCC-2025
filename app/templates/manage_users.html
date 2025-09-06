@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold text-white">Gerenciar Usuários</h1>
+</div>
+
+<div class="bg-gray-900 p-6 rounded-lg shadow-lg mb-8">
+    <h2 class="text-xl font-bold text-white mb-4">Adicionar Novo Usuário</h2>
+    <form method="POST" action="{{ url_for('main.manage_users') }}" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div>
+            <label for="username" class="block text-sm font-medium text-gray-300">Nome de Usuário</label>
+            <input type="text" name="username" id="username" required class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500">
+        </div>
+        <div>
+            <label for="email" class="block text-sm font-medium text-gray-300">Email</label>
+            <input type="email" name="email" id="email" required class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500">
+        </div>
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-300">Senha</label>
+            <input type="password" name="password" id="password" required class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500">
+        </div>
+        <div>
+            <label for="role" class="block text-sm font-medium text-gray-300">Função</label>
+            <select name="role" id="role" required class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500">
+                <option value="user">Usuário Padrão</option>
+                <option value="admin">Administrador</option>
+            </select>
+        </div>
+        <div class="md:col-span-2">
+            <button type="submit" class="w-full md:w-auto px-5 py-2 font-semibold text-white bg-purple-600 rounded-md hover:bg-purple-700 transition-colors h-10">
+                <i class="fas fa-plus mr-2"></i>Adicionar Usuário
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="bg-gray-900 rounded-lg shadow-lg overflow-hidden">
+    <table class="min-w-full">
+        <thead class="bg-gray-700">
+            <tr>
+                <th class="p-4 text-left text-sm font-semibold text-gray-300">Nome de Usuário</th>
+                <th class="p-4 text-left text-sm font-semibold text-gray-300">Email</th>
+                <th class="p-4 text-left text-sm font-semibold text-gray-300">Função</th>
+                <th class="p-4 text-right text-sm font-semibold text-gray-300">Ações</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-800">
+            {% for user in users %}
+            <tr>
+                <td class="p-4 whitespace-nowrap">{{ user.username }}</td>
+                <td class="p-4 whitespace-nowrap text-gray-400">{{ user.email }}</td>
+                <td class="p-4 whitespace-nowrap text-gray-400">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {% if user.role == 'admin' %}bg-green-600 text-green-100{% else %}bg-gray-600 text-gray-100{% endif %}">
+                        {{ user.role|capitalize }}
+                    </span>
+                </td>
+                <td class="p-4 whitespace-nowrap text-right space-x-4">
+                    {% if user.id != current_user.id %}
+                    <form action="{{ url_for('main.delete_user', id=user.id) }}" method="POST" class="inline" onsubmit="return confirm('Tem certeza que deseja deletar este usuário?');">
+                        <button type="submit" class="text-red-400 hover:text-red-300 font-semibold">Deletar</button>
+                    </form>
+                    {% else %}
+                    <span class="text-gray-500 italic text-sm">Sua conta</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" class="text-center p-8 text-gray-500">Nenhum usuário encontrado.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

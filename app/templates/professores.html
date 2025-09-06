@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex justify-between items-center mb-6"><h1 class="text-3xl font-bold text-white">Gerenciar Professores</h1></div>
+<div class="bg-gray-900 p-6 rounded-lg shadow-lg mb-8">
+    <h2 class="text-xl font-bold text-white mb-4">Adicionar Novo Professor</h2>
+    <form method="POST" action="{{ url_for('main.ver_professores') }}" class="flex items-center space-x-4">
+        <div class="flex-grow"><label for="name" class="sr-only">Nome</label><input type="text" name="name" id="name" required placeholder="Digite o nome do professor" class="w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500"></div>
+        <button type="submit" class="px-5 py-2 font-semibold text-white bg-purple-600 rounded-md hover:bg-purple-700 transition-colors"><i class="fas fa-plus mr-2"></i>Adicionar</button>
+    </form>
+</div>
+<div class="bg-gray-900 rounded-lg shadow-lg overflow-hidden">
+    <table class="min-w-full">
+        <thead class="bg-gray-700"><tr><th class="p-4 text-left text-sm font-semibold text-gray-300">Nome</th><th class="p-4 text-left text-sm font-semibold text-gray-300">Matérias</th><th class="p-4 text-right text-sm font-semibold text-gray-300">Ações</th></tr></thead>
+        <tbody class="divide-y divide-gray-800">
+        {% for p in professores %}
+            <tr>
+                <td class="p-4 whitespace-nowrap">{{ p.name }}</td>
+                <td class="p-4 text-gray-400">{% if p.materias %}{{ p.materias.replace(',', ', ') }}{% else %}<span class="italic text-gray-500">Nenhuma</span>{% endif %}</td>
+                <td class="p-4 whitespace-nowrap text-right space-x-4">
+                    <a href="{{ url_for('main.editar_professor', id=p.id) }}" class="text-blue-400 hover:text-blue-300 font-semibold">Editar</a>
+                    <form action="{{ url_for('main.deletar_professor', id=p.id) }}" method="POST" class="inline" onsubmit="return confirm('Tem certeza?');"><button type="submit" class="text-red-400 hover:text-red-300 font-semibold">Deletar</button></form>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="3" class="text-center p-8 text-gray-500">Nenhum professor encontrado.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

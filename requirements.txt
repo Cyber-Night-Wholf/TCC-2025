@@ -1,0 +1,29 @@
+# requirements.txt ATUALIZADO
+
+Flask==2.2.2
+Flask-SQLAlchemy==3.0.3
+Flask-Login==0.6.2
+pandas==1.5.3
+numpy<2.0.0      # <---- ADICIONE ESTA LINHA!
+openpyxl==3.1.2
+Werkzeug==2.2.3
+python-dotenv==0.21.1
+Flask-Migrate==4.0.4
+
+# Flask e extensões
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Werkzeug
+python-dotenv
+
+# Banco de Dados
+mysql-connector-python
+
+# Processamento de Dados
+pandas
+openpyxl
+
+# Tarefas em Background
+celery
+redis

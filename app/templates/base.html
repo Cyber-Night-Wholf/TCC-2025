@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - Scheduler</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <style>.sidebar-link:hover, .sidebar-link.active { background-color: #4a5568; }</style>
+</head>
+<body class="bg-gray-800 text-gray-200 flex">
+    <aside class="w-64 bg-gray-900 text-white p-6 flex flex-col justify-between min-h-screen">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-8">Scheduler</h1>
+            <nav class="space-y-4">
+                <a href="{{ url_for('main.index') }}" class="sidebar-link flex items-center p-3 rounded-lg transition-colors {% if request.endpoint == 'main.index' %}active{% endif %}"><i class="fas fa-tachometer-alt w-6"></i><span>Dashboard</span></a>
+                <a href="{{ url_for('main.importar_dados') }}" class="sidebar-link flex items-center p-3 rounded-lg transition-colors {% if request.endpoint == 'main.importar_dados' %}active{% endif %}"><i class="fas fa-upload w-6"></i><span>Importar Dados</span></a>
+                <a href="{{ url_for('main.ver_professores') }}" class="sidebar-link flex items-center p-3 rounded-lg transition-colors {% if request.endpoint == 'main.ver_professores' %}active{% endif %}"><i class="fas fa-chalkboard-teacher w-6"></i><span>Professores</span></a>
+                <a href="{{ url_for('main.ver_turmas') }}" class="sidebar-link flex items-center p-3 rounded-lg transition-colors {% if request.endpoint == 'main.ver_turmas' %}active{% endif %}"><i class="fas fa-users w-6"></i><span>Turmas</span></a>
+                
+                {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                <div class="border-t border-gray-700 my-4"></div>
+                <a href="{{ url_for('main.manage_users') }}" class="sidebar-link flex items-center p-3 rounded-lg transition-colors {% if request.endpoint == 'main.manage_users' %}active{% endif %}"><i class="fas fa-user-cog w-6"></i><span>Gerenciar Usuários</span></a>
+                {% endif %}
+            </nav>
+        </div>
+        {% if current_user.is_authenticated %}
+        <div class="border-t border-gray-700 pt-4">
+            <p class="text-sm">Olá, {{ current_user.username }}</p>
+            <a href="{{ url_for('auth.logout') }}" class="mt-2 inline-flex items-center text-red-400 hover:text-red-300 transition-colors">
+                <i class="fas fa-sign-out-alt w-6 mr-2"></i><span>Sair</span>
+            </a>
+        </div>
+        {% endif %}
+    </aside>
+    <main class="flex-1 p-8 overflow-auto">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-4 space-y-2">
+                {% for category, message in messages %}
+                    <div class="p-4 rounded-md {% if category == 'danger' %}bg-red-500{% elif category == 'success' %}bg-green-500{% elif category == 'warning' %}bg-yellow-500{% else %}bg-blue-500{% endif %} text-white">{{ message | safe }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

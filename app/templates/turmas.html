@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex justify-between items-center mb-6"><h1 class="text-3xl font-bold text-white">Gerenciar Turmas</h1></div>
+<div class="bg-gray-900 p-6 rounded-lg shadow-lg mb-8">
+    <h2 class="text-xl font-bold text-white mb-4">Adicionar Nova Turma</h2>
+    <form method="POST" action="{{ url_for('main.ver_turmas') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div><label for="name" class="block text-sm font-medium text-gray-300">Nome da Turma</label><input type="text" name="name" id="name" required placeholder="Ex: 3º Informática" class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500"></div>
+        <div><label for="code" class="block text-sm font-medium text-gray-300">Código</label><input type="text" name="code" id="code" required placeholder="Ex: 112598" class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500"></div>
+        <div><label for="shift" class="block text-sm font-medium text-gray-300">Turno</label><select name="shift" id="shift" required class="mt-1 w-full bg-gray-800 border-gray-700 rounded-md p-2 text-white focus:ring-purple-500 focus:border-purple-500"><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Noite">Noite</option><option value="Integral">Integral</option></select></div>
+        <button type="submit" class="px-5 py-2 font-semibold text-white bg-purple-600 rounded-md hover:bg-purple-700 transition-colors h-10"><i class="fas fa-plus mr-2"></i>Adicionar</button>
+    </form>
+</div>
+<div class="bg-gray-900 rounded-lg shadow-lg overflow-hidden">
+    <table class="min-w-full">
+        <thead class="bg-gray-700"><tr><th class="p-4 text-left text-sm font-semibold text-gray-300">Nome</th><th class="p-4 text-left text-sm font-semibold text-gray-300">Código</th><th class="p-4 text-left text-sm font-semibold text-gray-300">Turno</th><th class="p-4 text-right text-sm font-semibold text-gray-300">Ações</th></tr></thead>
+        <tbody class="divide-y divide-gray-800">
+        {% for t in turmas %}
+            <tr>
+                <td class="p-4 whitespace-nowrap">{{ t.name }}</td><td class="p-4 whitespace-nowrap text-gray-400">{{ t.code }}</td><td class="p-4 whitespace-nowrap text-gray-400">{{ t.shift }}</td>
+                <td class="p-4 whitespace-nowrap text-right space-x-4">
+                    <a href="{{ url_for('main.editar_turma', id=t.id) }}" class="text-blue-400 hover:text-blue-300 font-semibold">Editar</a>
+                    <form action="{{ url_for('main.deletar_turma', id=t.id) }}" method="POST" class="inline" onsubmit="return confirm('Tem certeza?');"><button type="submit" class="text-red-400 hover:text-red-300 font-semibold">Deletar</button></form>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4" class="text-center p-8 text-gray-500">Nenhuma turma encontrada.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
